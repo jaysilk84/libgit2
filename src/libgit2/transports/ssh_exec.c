@@ -254,15 +254,16 @@ static int start_ssh(
 
 	process_opts.use_shell = use_shell;
 
-	if ((error = git_process_new(&transport->process,
-	     (const char **)args.contents, args.length,
-	     env, ARRAY_SIZE(env), &process_opts)) < 0 ||
+
+	if ((error = git_process_new(
+	             &transport->process, (const char **)args.contents,
+	             args.length, env, ARRAY_SIZE(env), &process_opts)) < 0 ||
 	    (error = git_process_start(transport->process)) < 0) {
 		git_process_free(transport->process);
 		transport->process = NULL;
 		goto done;
 	}
-
+	
 done:
 	git_vector_free_deep(&args);
 	git_net_url_dispose(&url);
@@ -321,9 +322,11 @@ on_error:
 static int ssh_exec_subtransport_close(git_smart_subtransport *t)
 {
 	ssh_exec_subtransport *transport = (ssh_exec_subtransport *)t;
+	git_process_result result = GIT_PROCESS_RESULT_INIT;
 
 	if (transport->process) {
 		git_process_close(transport->process);
+		git_process_wait(&result, transport->process);
 		git_process_free(transport->process);
 		transport->process = NULL;
 	}
